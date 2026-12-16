@@ -86,7 +86,7 @@ jobs:
       - name: Build kernel and modules
         run: |
           set -euo pipefail
-          make -j"$(nproc)" ARCH=arm64 CC=clang LD=ld.lld CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$ABI_CROSS64" CROSS_COMPILE_ARM32="$ABI_CROSS32" DTC_EXT=dtc O=out Image modules
+          make -j"$(nproc)" ARCH=arm64 CC=clang LD=ld.lld CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="$ABI_CROSS64" CROSS_COMPILE_ARM32="$ABI_CROSS32" DTC_EXT=dtc O=out Image modules mediatek/k65v1_64_bsp_PD2036F_EX.dtb
 
       - name: Collect ABI audit outputs
         run: |
@@ -119,5 +119,31 @@ jobs:
         with:
           name: pd2036f-kernel-abi-audit
           path: out/abi-audit/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Package PD2036F kernel test files
+        run: |
+          set -euo pipefail
+          mkdir -p out/kernel-test/modules
+          install -m 0644 out/arch/arm64/boot/Image out/kernel-test/Image
+          install -m 0644 out/arch/arm64/boot/dts/mediatek/k65v1_64_bsp_PD2036F_EX.dtb out/kernel-test/
+          find out -path out/kernel-test -prune -o -type f -name '*.ko' -print0 |
+            while IFS= read -r -d '' module; do
+              install -D -m 0644 "$module" "out/kernel-test/modules/${module#out/}"
+            done
+          test -s out/kernel-test/modules/sound/soc/codecs/mt6357-accdet.ko
+          git rev-parse HEAD > out/kernel-test/source-commit.txt
+          (
+            cd out/kernel-test
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Upload PD2036F kernel test files
+        uses: actions/upload-artifact@v4
+        with:
+          name: pd2036f-kernel-test
+          path: out/kernel-test/
           if-no-files-found: error
           retention-days: 14
