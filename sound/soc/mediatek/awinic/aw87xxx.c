@@ -387,6 +387,9 @@ static int aw87xxx_get_parse_fw_way(struct aw87xxx *aw87xxx,
 	aw_dev_info(aw87xxx->dev, "%s enter, %s_i2c%d@0x%02X\n", __func__,
 		    aw87xxx_support_product[aw87xxx->product],
 		    aw87xxx->i2c_seq, aw87xxx->i2c_addr);
+	if (cont->size < sizeof(check_sum))
+		return AW87XXX_OLD_FIRMWARE;
+
 	memcpy(&check_sum, cont->data, sizeof(check_sum));
 	/*check bit */
 	for (i = sizeof(check_sum); i < cont->size; i++)
@@ -525,6 +528,12 @@ static void aw87xxx_parse_non_head_firmware(struct aw87xxx *aw87xxx,
 	struct aw87xxx_container *scene_cnt;
 
 	aw_dev_info(aw87xxx->dev, "%s enter\n", __func__);
+	if (!cont->size || cont->size % 2) {
+		aw_dev_err(aw87xxx->dev, "%s: invalid register/value data size: %zu\n",
+			   __func__, cont->size);
+		return;
+	}
+
 	if (current_scene->scene_cnt != NULL)
 		current_scene->scene_cnt = NULL;
 
@@ -692,6 +701,13 @@ static void aw87xxx_vmax_cfg_loaded(const struct firmware *cont, void *context)
 			schedule_delayed_work(&aw87xxx->ram_work,
 					      msecs_to_jiffies(ram_timer_val));
 		}
+		return;
+	}
+
+	if (!cont->size || cont->size % sizeof(struct vmax_single_config)) {
+		aw_dev_err(aw87xxx->dev, "%s: invalid VMAX data size: %zu\n",
+			   __func__, cont->size);
+		release_firmware(cont);
 		return;
 	}
 
