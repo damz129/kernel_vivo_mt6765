@@ -27,7 +27,7 @@ jobs:
           repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11 --depth=1 --no-tags --partial-clone --clone-filter=blob:none
           trap 'df -h /' EXIT
           repo sync -c -j4 --fail-fast --no-tags --no-clone-bundle
-          git clone --single-branch --branch android-11 https://github.com/vivo-devs/twrp_vivo_2026.git device/vivo/2026
+          git clone --single-branch --branch android-11 https://github.com/damz129/twrp_vivo_2026.git device/vivo/2026
           git -C device/vivo/2026 checkout --detach b32dd3ce711e9855ae54bdb2cf10b51b175151e3
           git -C bootable/recovery apply --check "$GITHUB_WORKSPACE/fbe-stage-diagnostics.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/fbe-stage-diagnostics.patch"
