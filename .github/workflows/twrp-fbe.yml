@@ -1,0 +1,45 @@
+name: PD2036F TWRP FBE diagnostics
+on:
+  push:
+    branches: [exp/twrp-fbe-diagnostics]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare build host
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git git-lfs gperf lib32z1-dev libncurses5-dev libssl-dev libxml2-utils lz4 rsync unzip xsltproc zip zlib1g-dev
+          df -h /
+          mkdir -p "$HOME/bin"
+          curl --fail --silent --show-error --location https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Sync source and apply patches
+        run: |
+          mkdir -p "$RUNNER_TEMP/twrp"
+          cd "$RUNNER_TEMP/twrp"
+          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11 --depth=1 --no-tags --partial-clone --clone-filter=blob:none
+          trap 'df -h /' EXIT
+          repo sync -c -j4 --fail-fast --no-tags --no-clone-bundle
+          git clone --single-branch --branch android-11 https://github.com/vivo-devs/twrp_vivo_2026.git device/vivo/2026
+          git -C device/vivo/2026 checkout --detach b32dd3ce711e9855ae54bdb2cf10b51b175151e3
+          git -C bootable/recovery apply --check "$GITHUB_WORKSPACE/fbe-stage-diagnostics.patch"
+          git -C bootable/recovery apply "$GITHUB_WORKSPACE/fbe-stage-diagnostics.patch"
+      - name: Build recovery
+        run: |
+          cd "$RUNNER_TEMP/twrp"
+          source build/envsetup.sh
+          lunch twrp_2026-eng
+          m -j4 recoveryimage
+          test -s out/target/product/2026/recovery.img
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pd2036f-fbe-diagnostics-recovery
+          path: ${{ runner.temp }}/twrp/out/target/product/2026/recovery.img
+          if-no-files-found: error
