@@ -77,6 +77,25 @@
          PLOG(ERROR) << "Failed to read from " << filename;
          return false;
      }
+@@ -569,7 +569,17 @@ bool retrieveKey(const std::string& dir, const KeyAuthentication& auth, KeyBuffe
+     std::string secdiscardable_hash;
+     if (!readSecdiscardable(dir + "/" + kFn_secdiscardable, &secdiscardable_hash)) return false;
+     std::string stretching;
+-    if (!readFileToString(dir + "/" + kFn_stretching, &stretching)) return false;
++    const auto stretching_path = dir + "/" + kFn_stretching;
++    if (!android::base::ReadFileToString(stretching_path, &stretching)) {
++        // Newer vold omits stretching for the system-wide key.
++        if (errno != ENOENT || dir != "/data/unencrypted/key" ||
++            !auth.secret.empty() || !auth.token.empty()) {
++            PLOG(ERROR) << "Failed to read key stretching configuration";
++            return false;
++        }
++        stretching = kStretch_nopassword;
++        LOG(INFO) << "Reading system-wide key without legacy stretching metadata";
++    }
+     std::string salt;
+     if (stretchingNeedsSalt(stretching)) {
+         if (!readFileToString(dir + "/" + kFn_salt, &salt)) return false;
 @@ -580,7 +586,10 @@ bool retrieveKey(const std::string& dir, const KeyAuthentication& auth, KeyBuffe
      if (!readFileToString(dir + "/" + kFn_encrypted_key, &encryptedMessage)) return false;
      if (auth.usesKeymaster()) {
