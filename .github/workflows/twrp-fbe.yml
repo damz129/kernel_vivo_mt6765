@@ -1,4 +1,4 @@
-name: PD2036F TWRP FBE diagnostics
+name: PD2036F TWRP
 on:
   push:
     branches: [exp/twrp-fbe-diagnostics]
