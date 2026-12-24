@@ -55,3 +55,84 @@
      return true;
  }
  
+--- a/crypto/fscrypt/KeyStorage.cpp
++++ b/crypto/fscrypt/KeyStorage.cpp
+@@ -18,6 +18,9 @@
+ 
+ #include "Checkpoint.h"
+ #include "Keymaster.h"
++
++#include <errno.h>
++#include <stdio.h>
+ #include "ScryptParameters.h"
+ #include "Utils.h"
+ 
+@@ -189,6 +192,9 @@ static std::pair<km::AuthorizationSet, km::HardwareAuthToken> beginParams(
+ 
+ static bool readFileToString(const std::string& filename, std::string* result) {
+     if (!android::base::ReadFileToString(filename, result)) {
++        const int read_error = errno;
++        fprintf(stderr, "FBE diagnostic: key storage file read failed, errno=%d\n", read_error);
++        errno = read_error;
+         PLOG(ERROR) << "Failed to read from " << filename;
+         return false;
+     }
+@@ -580,7 +586,10 @@ bool retrieveKey(const std::string& dir, const KeyAuthentication& auth, KeyBuffe
+     if (!readFileToString(dir + "/" + kFn_encrypted_key, &encryptedMessage)) return false;
+     if (auth.usesKeymaster()) {
+         Keymaster keymaster;
+-        if (!keymaster) return false;
++        if (!keymaster) {
++            fprintf(stderr, "FBE diagnostic: Keymaster unavailable during retrieval\n");
++            return false;
++        }
+         km::AuthorizationSet keyParams;
+         km::HardwareAuthToken authToken;
+         std::tie(keyParams, authToken) = beginParams(auth, appId);
+
+--- a/crypto/fscrypt/Keymaster.cpp
++++ b/crypto/fscrypt/Keymaster.cpp
+@@ -15,6 +15,7 @@
+  */
+ 
+ #include "Keymaster.h"
++#include <stdio.h>
+ 
+ #include <android-base/logging.h>
+ #include <keymasterV4_1/authorization_set.h>
+@@ -55,6 +56,8 @@ bool KeymasterOperation::updateCompletely(const char* input, size_t inputLen,
+             return false;
+         }
+         if (km_error != km::ErrorCode::OK) {
++            fprintf(stderr, "FBE diagnostic: Keymaster update failed, code=%d\n",
++                    static_cast<int>(km_error));
+             LOG(ERROR) << "update failed, code " << int32_t(km_error);
+             mDevice = nullptr;
+             return false;
+@@ -85,6 +88,8 @@ bool KeymasterOperation::finish(std::string* output) {
+         return false;
+     }
+     if (km_error != km::ErrorCode::OK) {
++        fprintf(stderr, "FBE diagnostic: Keymaster finish failed, code=%d\n",
++                static_cast<int>(km_error));
+         LOG(ERROR) << "finish failed, code " << int32_t(km_error);
+         return false;
+     }
+@@ -188,6 +193,8 @@ bool Keymaster::upgradeKey(const std::string& oldKey, const km::AuthorizationSet
+         return false;
+     }
+     if (km_error != km::ErrorCode::OK) {
++        fprintf(stderr, "FBE diagnostic: Keymaster upgrade_key failed, code=%d\n",
++                static_cast<int>(km_error));
+         LOG(ERROR) << "upgrade_key failed, code " << int32_t(km_error);
+         return false;
+     }
+@@ -216,6 +223,8 @@ KeymasterOperation Keymaster::begin(km::KeyPurpose purpose, const std::string& k
+         return KeymasterOperation(km::ErrorCode::UNKNOWN_ERROR);
+     }
+     if (km_error != km::ErrorCode::OK) {
++        fprintf(stderr, "FBE diagnostic: Keymaster begin failed, code=%d\n",
++                static_cast<int>(km_error));
+         LOG(ERROR) << "begin failed, code " << int32_t(km_error);
+         return KeymasterOperation(km_error);
+     }
