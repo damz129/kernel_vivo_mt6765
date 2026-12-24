@@ -28,7 +28,6 @@ jobs:
           trap 'df -h /' EXIT
           repo sync -c -j4 --fail-fast --no-tags --no-clone-bundle
           git clone --single-branch --branch android-11 https://github.com/damz129/twrp_vivo_2026.git device/vivo/2026
-          git -C device/vivo/2026 checkout --detach 3a7ab43abddcb43d4858b3b6a908db14853aa5a2
           git -C bootable/recovery apply --check "$GITHUB_WORKSPACE/fbe-stage-diagnostics.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/fbe-stage-diagnostics.patch"
       - name: Build recovery
