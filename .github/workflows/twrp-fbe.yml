@@ -30,8 +30,6 @@ jobs:
           git clone --single-branch --branch android-11 https://github.com/damz129/twrp_vivo_2026.git device/vivo/2026
           git -C bootable/recovery apply --check "$GITHUB_WORKSPACE/fbe-stage-diagnostics.patch"
           git -C bootable/recovery apply "$GITHUB_WORKSPACE/fbe-stage-diagnostics.patch"
-          git -C bootable/recovery apply --check "$GITHUB_WORKSPACE/mtp.patch"
-          git -C bootable/recovery apply "$GITHUB_WORKSPACE/mtp.patch"
       - name: Build recovery
         run: |
           cd "$RUNNER_TEMP/twrp"
