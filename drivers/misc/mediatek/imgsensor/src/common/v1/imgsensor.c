@@ -66,6 +66,7 @@ static void cam_temperature_report_wq_routine(struct work_struct *);
 #define FEATURE_CONTROL_MAX_DATA_SIZE 128000
 #define PD2036F_STOCK_GET_CUSTOM_INFO 3090
 #define PD2036F_STOCK_CUSTOM_INFO_SIZE 120
+#define PD2036F_STOCK_SENSOR_OPEN 3106
 
 #if defined(CONFIG_MTK_CAM_PD2140F_EX) ||defined(CONFIG_MTK_CAM_PD2140IF_EX)|| defined(CONFIG_MTK_CAM_PD2140)
 char debug_info[8] = { '\0' };
@@ -1418,6 +1419,12 @@ static inline int adopt_CAMERA_HW_FeatureControl(void *pBuf)
 		    pFeatureCtrl->FeatureId == PD2036F_STOCK_GET_CUSTOM_INFO &&
 		    FeatureParaLen == PD2036F_STOCK_CUSTOM_INFO_SIZE)
 			pFeatureCtrl->FeatureId = SENSOR_FEATURE_GET_CUSTOM_INFO;
+
+		/* Stock HAL uses a u32 payload for the legacy sensor-open ID. */
+		if (IS_ENABLED(CONFIG_MTK_CAM_PD2036F_EX) &&
+		    pFeatureCtrl->FeatureId == PD2036F_STOCK_SENSOR_OPEN &&
+		    FeatureParaLen == sizeof(u32))
+			pFeatureCtrl->FeatureId = SENSOR_FEATURE_OPEN;
 
 		ret = check_length_of_para(pFeatureCtrl->FeatureId,
 							FeatureParaLen);
