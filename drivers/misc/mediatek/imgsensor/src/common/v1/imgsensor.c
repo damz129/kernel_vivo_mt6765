@@ -64,6 +64,8 @@ static void cam_temperature_report_wq_routine(struct work_struct *);
 #endif
 
 #define FEATURE_CONTROL_MAX_DATA_SIZE 128000
+#define PD2036F_STOCK_GET_CUSTOM_INFO 3090
+#define PD2036F_STOCK_CUSTOM_INFO_SIZE 120
 
 #if defined(CONFIG_MTK_CAM_PD2140F_EX) ||defined(CONFIG_MTK_CAM_PD2140IF_EX)|| defined(CONFIG_MTK_CAM_PD2140)
 char debug_info[8] = { '\0' };
@@ -1408,6 +1410,15 @@ static inline int adopt_CAMERA_HW_FeatureControl(void *pBuf)
 		if (!FeatureParaLen ||
 			FeatureParaLen > FEATURE_CONTROL_MAX_DATA_SIZE)
 			return -EINVAL;
+		/*
+		 * The PD2036F stock HAL uses 3090 for its 120-byte OTP query.
+		 * The current enum uses that ID for the 16-byte PDAF query.
+		 */
+		if (IS_ENABLED(CONFIG_MTK_CAM_PD2036F_EX) &&
+		    pFeatureCtrl->FeatureId == PD2036F_STOCK_GET_CUSTOM_INFO &&
+		    FeatureParaLen == PD2036F_STOCK_CUSTOM_INFO_SIZE)
+			pFeatureCtrl->FeatureId = SENSOR_FEATURE_GET_CUSTOM_INFO;
+
 		ret = check_length_of_para(pFeatureCtrl->FeatureId,
 							FeatureParaLen);
 		if (ret != 0)
