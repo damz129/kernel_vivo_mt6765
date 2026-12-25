@@ -3173,8 +3173,8 @@ int battery_init(struct platform_device *pdev)
 	if (ret == 0 && b_recovery_mode == 0)
 		bm_err("[%s]: daemon mode DONE\n", __func__);
 	else {
-		//gm->algo.active = true;
-		//battery_algo_init(gm);
+		gm->algo.active = true;
+		battery_algo_init(gm);
 		bm_err("[%s]: kernel mode DONE\n", __func__);
 	}
 

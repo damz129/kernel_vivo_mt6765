@@ -4497,7 +4497,8 @@ static int mtk_battery_resume(struct mtk_battery *gm)
 
 bool is_daemon_support(struct mtk_battery *gm)
 {
-	bool is_support = true;
+	/* PD2036F stock vendor does not ship /vendor/bin/fuelgauged. */
+	bool is_support = !IS_ENABLED(CONFIG_MTK_CAM_PD2036F_EX);
 
 	pr_notice("%s: is_support = %d\n", __func__, is_support);
 	return is_support;
