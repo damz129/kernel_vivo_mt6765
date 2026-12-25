@@ -5,6 +5,26 @@
  /*
   * Copyright (C) 2015 The Android Open Source Project
   *
+@@ -426,9 +426,17 @@ static bool load_all_de_keys() {
+         userid_t user_id = std::stoi(entry->d_name);
+         auto key_path = de_dir + "/" + entry->d_name;
+         KeyBuffer de_key;
+-        if (!retrieveKey(key_path, kEmptyAuthentication, &de_key, true)) return false;
++        if (!retrieveKey(key_path, kEmptyAuthentication, &de_key, true)) {
++            fprintf(stderr, "FBE diagnostic: retrieve DE key failed for user %d\n",
++                    static_cast<int>(user_id));
++            return false;
++        }
+         EncryptionPolicy de_policy;
+-        if (!install_storage_key(DATA_MNT_POINT, options, de_key, &de_policy)) return false;
++        if (!install_storage_key(DATA_MNT_POINT, options, de_key, &de_policy)) {
++            fprintf(stderr, "FBE diagnostic: install DE key failed for user %d\n",
++                    static_cast<int>(user_id));
++            return false;
++        }
+         auto ret = s_de_policies.insert({user_id, de_policy});
+         LOG(INFO) << "fscrypt::load_all_de_keys::s_de_policies::size::" << s_de_policies.size();
+         if (!ret.second && ret.first->second != de_policy) {
 @@ -458,39 +459,39 @@
      LOG(INFO) << "fscrypt_initialize_systemwide_keys";
  
@@ -54,6 +74,14 @@
 +    if (!::FsyncDirectory(device_key_dir)) return fprintf(stderr, "FBE diagnostic: sync key directory failed\n"), false;
      return true;
  }
+@@ -519,6 +527,7 @@ bool fscrypt_init_user0() {
+     // storage once CE keys are installed.
+     LOG(INFO) << "attempting fscrypt_prepare_user_storage";
+     if (!fscrypt_prepare_user_storage("", 0, 0, android::os::IVold::STORAGE_FLAG_DE)) {
++        fprintf(stderr, "FBE diagnostic: prepare user 0 DE storage failed\n");
+         LOG(ERROR) << "Failed to prepare user 0 storage";
+         return false;
+     }
  
 --- a/crypto/fscrypt/KeyStorage.cpp
 +++ b/crypto/fscrypt/KeyStorage.cpp
