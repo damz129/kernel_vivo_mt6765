@@ -1233,8 +1233,12 @@ static int aw87xxx_update_cfg_name(struct aw87xxx *aw87xxx)
 	uint8_t head_index = 0;
 	int cfg_size = 0;
 	struct device_node *np = aw87xxx->dev->of_node;
-	bool stock_names = of_property_read_bool(np, "awinic,stock-firmware-names") &&
-			   !of_find_property(np, "pa-channel", NULL);
+	/* PD2036F stock DT may omit the firmware naming property. */
+	bool stock_names =
+		!of_find_property(np, "pa-channel", NULL) &&
+		(of_property_read_bool(np, "awinic,stock-firmware-names") ||
+		 (IS_ENABLED(CONFIG_MTK_CAM_PD2036F_EX) &&
+		  aw87xxx->chipid == 0x39));
 
 	memcpy(aw87xxx->cfg_name, aw87xxx_cfg_name, sizeof(aw87xxx_cfg_name));
 	head_index = sizeof(aw87xxx_head) - 1;

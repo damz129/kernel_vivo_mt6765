@@ -1551,8 +1551,8 @@ static int psy_gauge_get_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_ENERGY_EMPTY:
 		gm = gauge->gm;
-		if (gm != NULL)
-			val->intval = gm->sdc.shutdown_status.is_dlpt_shutdown;
+		val->intval = gm ? gm->sdc.shutdown_status.is_dlpt_shutdown : 0;
+		break;
 
 	default:
 		return -EINVAL;
