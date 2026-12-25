@@ -282,3 +282,31 @@ index c5b7bc3..e42b360 100644
          LOG(ERROR) << "begin failed, code " << int32_t(km_error);
          return KeymasterOperation(km_error);
      }
+
+diff --git a/crypto/fscrypt/Decrypt.cpp b/crypto/fscrypt/Decrypt.cpp
+index 0217358..00edf6d 100644
+--- a/crypto/fscrypt/Decrypt.cpp
++++ b/crypto/fscrypt/Decrypt.cpp
+@@ -1066,7 +1066,11 @@ int Get_Password_Type(const userid_t user_id, std::string& filename) {
+ 	struct stat st;
+ 	char spblob_path_char[PATH_MAX];
+ 	sprintf(spblob_path_char, "/data/system_de/%d/spblob/", user_id);
+-	if (stat(spblob_path_char, &st) == 0) {
++	const int spblob_stat = stat(spblob_path_char, &st);
++	const int spblob_errno = spblob_stat == 0 ? 0 : errno;
++	printf("FBE diagnostic: credential metadata lookup user=%u result=%d errno=%d\n",
++	       static_cast<unsigned int>(user_id), spblob_stat, spblob_errno);
++	if (spblob_stat == 0) {
+ 		printf("Using synthetic password method\n");
+ 		std::string spblob_path = spblob_path_char;
+ 		std::string handle_str;
+@@ -1132,6 +1136,8 @@ bool Decrypt_User(const userid_t user_id, const std::string& Password) {
+ 	}
+     std::string filename;
+     bool Default_Password = (Password == "!");
++    printf("FBE diagnostic: PIN decrypt credential probe user=%u\n",
++           static_cast<unsigned int>(user_id));
+     if (Get_Password_Type(user_id, filename) == 0 && !Default_Password) {
+ 		printf("Unknown password type\n");
+ 		return false;
+
