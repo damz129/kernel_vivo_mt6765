@@ -1,3 +1,174 @@
+diff --git a/crypto/fscrypt/FsCrypt.cpp b/crypto/fscrypt/FsCrypt.cpp
+index a2049a2..94045a1 100644
+--- a/crypto/fscrypt/FsCrypt.cpp
++++ b/crypto/fscrypt/FsCrypt.cpp
+@@ -1,3 +1,4 @@
++#include <stdio.h>
+ /*
+  * Copyright (C) 2015 The Android Open Source Project
+  *
+@@ -401,10 +402,17 @@ static bool is_numeric(const char* name) {
+ static bool load_all_de_keys() {
+     LOG(INFO) << "fscrypt::load_all_de_keys";
+     EncryptionOptions options;
+-    if (!get_data_file_encryption_options(&options)) return false;
++    if (!get_data_file_encryption_options(&options)) {
++        fprintf(stderr, "FBE diagnostic: read user DE encryption options failed\n");
++        return false;
++    }
+     auto de_dir = user_key_dir + "/de";
+     auto dirp = std::unique_ptr<DIR, int (*)(DIR*)>(opendir(de_dir.c_str()), closedir);
+     if (!dirp) {
++        const int directory_error = errno;
++        fprintf(stderr, "FBE diagnostic: open DE key directory failed, errno=%d\n",
++                directory_error);
++        errno = directory_error;
+         PLOG(ERROR) << "Unable to read de key directory";
+         return false;
+     }
+@@ -413,6 +421,10 @@ static bool load_all_de_keys() {
+         auto entry = readdir(dirp.get());
+         if (!entry) {
+             if (errno) {
++                const int directory_error = errno;
++                fprintf(stderr, "FBE diagnostic: read DE key directory failed, errno=%d\n",
++                        directory_error);
++                errno = directory_error;
+                 PLOG(ERROR) << "Unable to read de key directory";
+                 return false;
+             }
+@@ -425,9 +437,17 @@ static bool load_all_de_keys() {
+         userid_t user_id = std::stoi(entry->d_name);
+         auto key_path = de_dir + "/" + entry->d_name;
+         KeyBuffer de_key;
+-        if (!retrieveKey(key_path, kEmptyAuthentication, &de_key, true)) return false;
++        if (!retrieveKey(key_path, kEmptyAuthentication, &de_key, true)) {
++            fprintf(stderr, "FBE diagnostic: retrieve DE key failed for user %d\n",
++                    static_cast<int>(user_id));
++            return false;
++        }
+         EncryptionPolicy de_policy;
+-        if (!install_storage_key(DATA_MNT_POINT, options, de_key, &de_policy)) return false;
++        if (!install_storage_key(DATA_MNT_POINT, options, de_key, &de_policy)) {
++            fprintf(stderr, "FBE diagnostic: install DE key failed for user %d\n",
++                    static_cast<int>(user_id));
++            return false;
++        }
+         auto ret = s_de_policies.insert({user_id, de_policy});
+         LOG(INFO) << "fscrypt::load_all_de_keys::s_de_policies::size::" << s_de_policies.size();
+         if (!ret.second && ret.first->second != de_policy) {
+@@ -458,39 +478,39 @@ bool fscrypt_initialize_systemwide_keys() {
+     LOG(INFO) << "fscrypt_initialize_systemwide_keys";
+ 
+     EncryptionOptions options;
+-    if (!get_data_file_encryption_options(&options)) return false;
++    if (!get_data_file_encryption_options(&options)) return fprintf(stderr, "FBE diagnostic: read encryption options failed\n"), false;
+ 
+     KeyBuffer device_key;
+     if (!retrieveOrGenerateKey(device_key_path, device_key_temp, kEmptyAuthentication,
+                                makeGen(options), &device_key))
+-        return false;
++        return fprintf(stderr, "FBE diagnostic: retrieve or generate system key failed\n"), false;
+ 
+     EncryptionPolicy device_policy;
+-    if (!install_storage_key(DATA_MNT_POINT, options, device_key, &device_policy)) return false;
++    if (!install_storage_key(DATA_MNT_POINT, options, device_key, &device_policy)) return fprintf(stderr, "FBE diagnostic: install system key failed\n"), false;
+ 
+     std::string options_string;
+     if (!OptionsToString(device_policy.options, &options_string)) {
+         LOG(ERROR) << "Unable to serialize options";
+-        return false;
++        return fprintf(stderr, "FBE diagnostic: serialize options failed\n"), false;
+     }
+     std::string options_filename = std::string(DATA_MNT_POINT) + fscrypt_key_mode;
+-    if (!::writeStringToFile(options_string, options_filename)) return false;
++    if (!::writeStringToFile(options_string, options_filename)) return fprintf(stderr, "FBE diagnostic: write options failed\n"), false;
+ 
+     std::string ref_filename = std::string(DATA_MNT_POINT) + fscrypt_key_ref;
+     de_key_raw_ref = device_policy.key_raw_ref;
+-    if (!::writeStringToFile(device_policy.key_raw_ref, ref_filename)) return false;
++    if (!::writeStringToFile(device_policy.key_raw_ref, ref_filename)) return fprintf(stderr, "FBE diagnostic: write system key reference failed\n"), false;
+     LOG(INFO) << "Wrote system DE key reference to:" << ref_filename;
+ 
+     KeyBuffer per_boot_key;
+-    if (!generateStorageKey(makeGen(options), &per_boot_key)) return false;
++    if (!generateStorageKey(makeGen(options), &per_boot_key)) return fprintf(stderr, "FBE diagnostic: generate per-boot key failed\n"), false;
+     EncryptionPolicy per_boot_policy;
+-    if (!install_storage_key(DATA_MNT_POINT, options, per_boot_key, &per_boot_policy)) return false;
++    if (!install_storage_key(DATA_MNT_POINT, options, per_boot_key, &per_boot_policy)) return fprintf(stderr, "FBE diagnostic: install per-boot key failed\n"), false;
+     std::string per_boot_ref_filename = std::string("/data") + fscrypt_key_per_boot_ref;
+     if (!::writeStringToFile(per_boot_policy.key_raw_ref, per_boot_ref_filename))
+-        return false;
++        return fprintf(stderr, "FBE diagnostic: write per-boot key reference failed\n"), false;
+     LOG(INFO) << "Wrote per boot key reference to:" << per_boot_ref_filename;
+ 
+-    if (!::FsyncDirectory(device_key_dir)) return false;
++    if (!::FsyncDirectory(device_key_dir)) return fprintf(stderr, "FBE diagnostic: sync key directory failed\n"), false;
+     return true;
+ }
+ 
+@@ -518,6 +538,7 @@ bool fscrypt_init_user0() {
+     // storage once CE keys are installed.
+     LOG(INFO) << "attempting fscrypt_prepare_user_storage";
+     if (!fscrypt_prepare_user_storage("", 0, 0, android::os::IVold::STORAGE_FLAG_DE)) {
++        fprintf(stderr, "FBE diagnostic: prepare user 0 DE storage failed\n");
+         LOG(ERROR) << "Failed to prepare user 0 storage";
+         return false;
+     }
+diff --git a/crypto/fscrypt/KeyStorage.cpp b/crypto/fscrypt/KeyStorage.cpp
+index 8afc579..8113839 100644
+--- a/crypto/fscrypt/KeyStorage.cpp
++++ b/crypto/fscrypt/KeyStorage.cpp
+@@ -18,6 +18,9 @@
+ 
+ #include "Checkpoint.h"
+ #include "Keymaster.h"
++
++#include <errno.h>
++#include <stdio.h>
+ #include "ScryptParameters.h"
+ #include "Utils.h"
+ 
+@@ -189,6 +192,9 @@ static std::pair<km::AuthorizationSet, km::HardwareAuthToken> beginParams(
+ 
+ static bool readFileToString(const std::string& filename, std::string* result) {
+     if (!android::base::ReadFileToString(filename, result)) {
++        const int read_error = errno;
++        fprintf(stderr, "FBE diagnostic: key storage file read failed, errno=%d\n", read_error);
++        errno = read_error;
+         PLOG(ERROR) << "Failed to read from " << filename;
+         return false;
+     }
+@@ -255,17 +261,30 @@ static KeymasterOperation begin(Keymaster& keymaster, const std::string& dir,
+         kmKey.erase(0, kPkmBlob.size());
+     km::AuthorizationSet inParams(keyParams);
+     inParams.append(opParams.begin(), opParams.end());
++    bool retryingAfterUpgrade = false;
+     for (;;) {
+         auto opHandle = keymaster.begin(purpose, kmKey, inParams, authToken, outParams);
++        if (retryingAfterUpgrade) {
++            const int code = opHandle ? 0 : static_cast<int>(opHandle.errorCode());
++            fprintf(stderr, "FBE diagnostic: Keymaster begin after upgrade, code=%d\n", code);
++        }
+         if (opHandle) {
+             return opHandle;
+         }
+         if (opHandle.errorCode() != km::ErrorCode::KEY_REQUIRES_UPGRADE) return opHandle;
++        fprintf(stderr, "FBE diagnostic: calling Keymaster upgradeKey\n");
+         LOG(DEBUG) << "Upgrading key: " << dir;
+         std::string newKey;
+-        if (!keymaster.upgradeKey(kmKey, keyParams, &newKey)) return KeymasterOperation();
++        if (!keymaster.upgradeKey(kmKey, keyParams, &newKey)) {
++            fprintf(stderr, "FBE diagnostic: Keymaster upgradeKey returned failure\n");
++            return KeymasterOperation();
++        }
++        fprintf(stderr, "FBE diagnostic: Keymaster accepted key upgrade\n");
+         auto newKeyPath = dir + "/" + kFn_keymaster_key_blob_upgraded;
+-        if (!writeStringToFile(newKey, newKeyPath)) return KeymasterOperation();
++        if (!writeStringToFile(newKey, newKeyPath)) {
++            fprintf(stderr, "FBE diagnostic: writing upgraded key blob failed\n");
++            return KeymasterOperation();
++        }
          if (!keepOld) {
              if (rename(newKeyPath.c_str(), kmKeyPath.c_str()) != 0) {
                  PLOG(ERROR) << "Unable to move upgraded key to location: " << kmKeyPath;
@@ -42,3 +213,66 @@
          km::HardwareAuthToken authToken;
          std::tie(keyParams, authToken) = beginParams(auth, appId);
 diff --git a/crypto/fscrypt/Keymaster.cpp b/crypto/fscrypt/Keymaster.cpp
+index c5b7bc3..e42b360 100644
+--- a/crypto/fscrypt/Keymaster.cpp
++++ b/crypto/fscrypt/Keymaster.cpp
+@@ -15,6 +15,7 @@
+  */
+ 
+ #include "Keymaster.h"
++#include <stdio.h>
+ 
+ #include <android-base/logging.h>
+ #include <keymasterV4_1/authorization_set.h>
+@@ -50,11 +51,14 @@ bool KeymasterOperation::updateCompletely(const char* input, size_t inputLen,
+         auto error = mDevice->update(mOpHandle, hidl_vec<km::KeyParameter>(), inputBlob,
+                                      km::HardwareAuthToken(), km::VerificationToken(), hidlCB);
+         if (!error.isOk()) {
++            fprintf(stderr, "FBE diagnostic: Keymaster update HIDL transaction failed\n");
+             LOG(ERROR) << "update failed: " << error.description();
+             mDevice = nullptr;
+             return false;
+         }
+         if (km_error != km::ErrorCode::OK) {
++            fprintf(stderr, "FBE diagnostic: Keymaster update failed, code=%d\n",
++                    static_cast<int>(km_error));
+             LOG(ERROR) << "update failed, code " << int32_t(km_error);
+             mDevice = nullptr;
+             return false;
+@@ -81,10 +85,13 @@ bool KeymasterOperation::finish(std::string* output) {
+                                  km::VerificationToken(), hidlCb);
+     mDevice = nullptr;
+     if (!error.isOk()) {
++        fprintf(stderr, "FBE diagnostic: Keymaster finish HIDL transaction failed\n");
+         LOG(ERROR) << "finish failed: " << error.description();
+         return false;
+     }
+     if (km_error != km::ErrorCode::OK) {
++        fprintf(stderr, "FBE diagnostic: Keymaster finish failed, code=%d\n",
++                static_cast<int>(km_error));
+         LOG(ERROR) << "finish failed, code " << int32_t(km_error);
+         return false;
+     }
+@@ -188,6 +195,8 @@ bool Keymaster::upgradeKey(const std::string& oldKey, const km::AuthorizationSet
+         return false;
+     }
+     if (km_error != km::ErrorCode::OK) {
++        fprintf(stderr, "FBE diagnostic: Keymaster upgrade_key failed, code=%d\n",
++                static_cast<int>(km_error));
+         LOG(ERROR) << "upgrade_key failed, code " << int32_t(km_error);
+         return false;
+     }
+@@ -212,10 +221,13 @@ KeymasterOperation Keymaster::begin(km::KeyPurpose purpose, const std::string& k
+ 
+     auto error = mDevice->begin(purpose, keyBlob, inParams.hidl_data(), authToken, hidlCb);
+     if (!error.isOk()) {
++        fprintf(stderr, "FBE diagnostic: Keymaster begin HIDL transaction failed\n");
+         LOG(ERROR) << "begin failed: " << error.description();
+         return KeymasterOperation(km::ErrorCode::UNKNOWN_ERROR);
+     }
+     if (km_error != km::ErrorCode::OK) {
++        fprintf(stderr, "FBE diagnostic: Keymaster begin failed, code=%d\n",
++                static_cast<int>(km_error));
+         LOG(ERROR) << "begin failed, code " << int32_t(km_error);
+         return KeymasterOperation(km_error);
+     }
