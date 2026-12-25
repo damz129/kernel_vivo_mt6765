@@ -387,6 +387,9 @@ static int aw87xxx_get_parse_fw_way(struct aw87xxx *aw87xxx,
 	aw_dev_info(aw87xxx->dev, "%s enter, %s_i2c%d@0x%02X\n", __func__,
 		    aw87xxx_support_product[aw87xxx->product],
 		    aw87xxx->i2c_seq, aw87xxx->i2c_addr);
+	if (cont->size < sizeof(check_sum))
+		return AW87XXX_OLD_FIRMWARE;
+
 	memcpy(&check_sum, cont->data, sizeof(check_sum));
 	/*check bit */
 	for (i = sizeof(check_sum); i < cont->size; i++)
@@ -525,6 +528,12 @@ static void aw87xxx_parse_non_head_firmware(struct aw87xxx *aw87xxx,
 	struct aw87xxx_container *scene_cnt;
 
 	aw_dev_info(aw87xxx->dev, "%s enter\n", __func__);
+	if (!cont->size || cont->size % 2) {
+		aw_dev_err(aw87xxx->dev, "%s: invalid register/value data size: %zu\n",
+			   __func__, cont->size);
+		return;
+	}
+
 	if (current_scene->scene_cnt != NULL)
 		current_scene->scene_cnt = NULL;
 
@@ -692,6 +701,13 @@ static void aw87xxx_vmax_cfg_loaded(const struct firmware *cont, void *context)
 			schedule_delayed_work(&aw87xxx->ram_work,
 					      msecs_to_jiffies(ram_timer_val));
 		}
+		return;
+	}
+
+	if (!cont->size || cont->size % sizeof(struct vmax_single_config)) {
+		aw_dev_err(aw87xxx->dev, "%s: invalid VMAX data size: %zu\n",
+			   __func__, cont->size);
+		release_firmware(cont);
 		return;
 	}
 
@@ -1216,6 +1232,13 @@ static int aw87xxx_update_cfg_name(struct aw87xxx *aw87xxx)
 	int i = 0;
 	uint8_t head_index = 0;
 	int cfg_size = 0;
+	struct device_node *np = aw87xxx->dev->of_node;
+	/* PD2036F stock DT may omit the firmware naming property. */
+	bool stock_names =
+		!of_find_property(np, "pa-channel", NULL) &&
+		(of_property_read_bool(np, "awinic,stock-firmware-names") ||
+		 (IS_ENABLED(CONFIG_MTK_CAM_PD2036F_EX) &&
+		  aw87xxx->chipid == 0x39));
 
 	memcpy(aw87xxx->cfg_name, aw87xxx_cfg_name, sizeof(aw87xxx_cfg_name));
 	head_index = sizeof(aw87xxx_head) - 1;
@@ -1227,7 +1250,7 @@ static int aw87xxx_update_cfg_name(struct aw87xxx *aw87xxx)
 		memcpy(aw87xxx->cfg_name[i] + head_index, buf, sizeof(buf) - 1);
 
 	for (i = 0; i < sizeof(aw87xxx->cfg_name) / AW87XXX_CFG_NAME_MAX; i++) {
-		if (aw87xxx->channel[0] != '-') {
+		if (!stock_names && aw87xxx->channel[0] != '-') {
 			cfg_size = strlen(aw87xxx->cfg_name[i]);
 			memcpy(aw87xxx->cfg_name[i] + cfg_size,
 			       aw87xxx->channel, strlen(aw87xxx->channel));
@@ -1246,8 +1269,11 @@ static int aw87xxx_update_cfg_name(struct aw87xxx *aw87xxx)
 		}
 	}
 
-	/*vamx bin */
-	if (aw87xxx->channel[0] != '-') {
+	/* VMAX firmware */
+	if (stock_names) {
+		strlcpy(aw87xxx->vmax_cfg_name, "aw87xxx_vmax.bin",
+			sizeof(aw87xxx->vmax_cfg_name));
+	} else if (aw87xxx->channel[0] != '-') {
 		memcpy(aw87xxx->vmax_cfg_name, aw87xxx_vmax_cfg_name,
 		       strlen(aw87xxx_vmax_cfg_name));
 		memcpy(aw87xxx->vmax_cfg_name + head_index, buf, sizeof(buf) - 1);
