@@ -11978,8 +11978,18 @@ enum CAM_FrameST Irq_CAM_FrameStatus(enum ISP_DEV_NODE_ENUM module,
 			if (fbc_ctrl1[dma_arry_map[i]].Raw != 0) {
 				product *=
 				    fbc_ctrl2[dma_arry_map[i]].Bits.FBC_CNT;
-				if (product == 0)
+				if (product == 0) {
+					unsigned int port = dma_arry_map[i];
+
+					pr_info_ratelimited("PD2036F FBC drop mod=%u port=%u queue=%u num=%u cnt=%u ctl1=%#x ctl2=%#x\n",
+						(unsigned int)module, port,
+						(unsigned int)bQueMode,
+						(unsigned int)fbc_ctrl1[port].Bits.FBC_NUM,
+						(unsigned int)fbc_ctrl2[port].Bits.FBC_CNT,
+						(unsigned int)fbc_ctrl1[port].Raw,
+						(unsigned int)fbc_ctrl2[port].Raw);
 					return CAM_FST_DROP_FRAME;
+				}
 			}
 
 		}
@@ -11992,8 +12002,18 @@ enum CAM_FrameST Irq_CAM_FrameStatus(enum ISP_DEV_NODE_ENUM module,
 				product *=
 				    (fbc_ctrl1[dma_arry_map[i]].Bits.FBC_NUM -
 				    fbc_ctrl2[dma_arry_map[i]].Bits.FBC_CNT);
-				if (product == 0)
+				if (product == 0) {
+					unsigned int port = dma_arry_map[i];
+
+					pr_info_ratelimited("PD2036F FBC drop mod=%u port=%u queue=%u num=%u cnt=%u ctl1=%#x ctl2=%#x\n",
+						(unsigned int)module, port,
+						(unsigned int)bQueMode,
+						(unsigned int)fbc_ctrl1[port].Bits.FBC_NUM,
+						(unsigned int)fbc_ctrl2[port].Bits.FBC_CNT,
+						(unsigned int)fbc_ctrl1[port].Raw,
+						(unsigned int)fbc_ctrl2[port].Raw);
 					return CAM_FST_DROP_FRAME;
+				}
 			}
 
 		}
