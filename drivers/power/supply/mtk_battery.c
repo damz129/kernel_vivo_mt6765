@@ -531,9 +531,9 @@ int BattVoltToTemp(struct mtk_battery *gm, int dwVolt, int volt_cali)
 	int vbif28_raw;
 	int ret;
 
-	TRes_temp = (gm->rbat.rbat_pull_up_r * (long long) dwVolt);
-	ret = gauge_get_property(GAUGE_PROP_BIF_VOLTAGE,
-		&vbif28_raw);
+	(void)vbif28_raw;
+	TRes_temp = (gm->rbat.rbat_pull_up_r * (long long)dwVolt);
+	ret = -ENOTSUPP;
 
 	if (ret != -ENOTSUPP) {
 		vbif28 = vbif28_raw + volt_cali;
@@ -541,15 +541,15 @@ int BattVoltToTemp(struct mtk_battery *gm, int dwVolt, int volt_cali)
 		if (delta_v == 0)
 			delta_v = 1;
 #if IS_ENABLED(__LP64__) || IS_ENABLED(_LP64)
-			do_div(TRes_temp, delta_v);
+		do_div(TRes_temp, delta_v);
 #else
-			TRes_temp = div_s64(TRes_temp, delta_v);
+		TRes_temp = div_s64(TRes_temp, delta_v);
 #endif
 		if (vbif28 > 3000 || vbif28 < 1700)
 			bm_debug("[RBAT_PULL_UP_VOLT_BY_BIF] vbif28:%d\n",
 				vbif28_raw);
 	} else {
-		delta_v = abs(gm->rbat.rbat_pull_up_volt - dwVolt);
+		delta_v = abs(2800 - dwVolt);
 		if (delta_v == 0)
 			delta_v = 1;
 #if IS_ENABLED(__LP64__) || IS_ENABLED(_LP64)
