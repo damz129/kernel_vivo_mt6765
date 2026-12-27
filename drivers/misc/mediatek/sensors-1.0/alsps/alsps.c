@@ -79,7 +79,7 @@ int als_extension_data_report_t(als_event_t alsdata, int status, int64_t time_st
 	event.status = status;
 	pr_err("%s als_data: %d %d %d %d %d id:%d angle:%d %d %d motion:%d\n", __func__,
 		event.word[0], event.word[1], event.word[2], event.word[3], event.word[4],
-		event.word[5], event.word[6], event.word[7], event.word[8], event.word[9]);
+		event.word[5], event.word[6], event.word[7], event.word[8], (int32_t)alsdata.motion);
 	err = sensor_input_event(cxt->als_mdev.minor, &event);
 	last_als_report_data = alsdata.value[0];
 
