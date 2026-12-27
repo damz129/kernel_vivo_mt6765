@@ -26,7 +26,7 @@ struct sensor_event {
 	int8_t status;
 	int8_t reserved;
 	union {
-		int32_t word[11];  /*modify for als report angle and motion state*/
+		int32_t word[9];  /*modify for als report angle and motion state*/
 		int8_t byte[0];
 	};
 } __packed;
