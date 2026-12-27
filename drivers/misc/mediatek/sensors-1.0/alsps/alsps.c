@@ -75,7 +75,7 @@ int als_extension_data_report_t(als_event_t alsdata, int status, int64_t time_st
 	event.word[6] = (int32_t)alsdata.angle_x;
 	event.word[7] = (int32_t)alsdata.angle_y;
 	event.word[8] = (int32_t)alsdata.angle_z;
-	event.word[9] = (int32_t)alsdata.motion;
+	//event.word[9] = (int32_t)alsdata.motion;
 	event.status = status;
 	pr_err("%s als_data: %d %d %d %d %d id:%d angle:%d %d %d motion:%d\n", __func__,
 		event.word[0], event.word[1], event.word[2], event.word[3], event.word[4],
