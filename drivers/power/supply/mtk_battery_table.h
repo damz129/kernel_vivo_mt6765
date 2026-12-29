@@ -282,6 +282,36 @@
 
 /*#define MTK_GET_BATTERY_ID_BY_GPIO*/
 
+#ifdef CONFIG_MTK_CAM_PD2036F_EX
+/* PD2036F B-O5 5000mAh Qmax (cust_vivo_PD2036F_EX.dtsi: 50,25,10,0,-10C) */
+int g_Q_MAX[MAX_TABLE][TOTAL_BATTERY_NUMBER] = {
+	/*bat0,   bat1,   bat2,    bat3*/
+	{ 4750, 4750, 4720, 4730},/*T0: 50C*/
+	{ 4680, 4680, 4700, 4700},/*T1: 25C*/
+	{ 4590, 4590, 3700, 4450},/*T2: 10C*/
+	{ 3880, 3880, 3275, 4250},/*T3:  0C*/
+	{ 3320, 3320, 3000, 4200},/*T4:-10C*/
+	{ 3320, 3320, 3000, 4200},/*T5*/
+	{ 3320, 3320, 3000, 4200},/*T6*/
+	{ 3320, 3320, 3000, 4200},/*T7*/
+	{ 3320, 3320, 3000, 4200},/*T8*/
+	{ 3320, 3320, 3000, 4200} /*T9*/
+};
+
+int g_Q_MAX_H_CURRENT[MAX_TABLE][TOTAL_BATTERY_NUMBER] = {
+	/*bat0,   bat1,   bat2,    bat3*/
+	{ 4750, 4750, 4720, 4730},/*T0: 50C*/
+	{ 4680, 4680, 4700, 4700},/*T1: 25C*/
+	{ 4590, 4590, 3700, 4450},/*T2: 10C*/
+	{ 3880, 3880, 3275, 4250},/*T3:  0C*/
+	{ 3320, 3320, 3000, 4200},/*T4:-10C*/
+	{ 3320, 3320, 3000, 4200},/*T5*/
+	{ 3320, 3320, 3000, 4200},/*T6*/
+	{ 3320, 3320, 3000, 4200},/*T7*/
+	{ 3320, 3320, 3000, 4200},/*T8*/
+	{ 3320, 3320, 3000, 4200} /*T9*/
+};
+#else
 /* Qmax for battery  */
 int g_Q_MAX[MAX_TABLE][TOTAL_BATTERY_NUMBER] = {
 	/*bat1,   bat2,   bat3,    bat4*/
@@ -310,6 +340,7 @@ int g_Q_MAX_H_CURRENT[MAX_TABLE][TOTAL_BATTERY_NUMBER] = {
 	{ 2180, 1620, 1503, 1511},/*T8*/
 	{ 2170, 1610, 1493, 1501} /*T9*/
 };
+#endif
 
 int g_Q_MAX_SYS_VOLTAGE[TOTAL_BATTERY_NUMBER] = { 3400, 3400, 3400, 3400};
 
@@ -427,6 +458,13 @@ int g_temperature[MAX_TABLE] = {
 };
 
 
+#ifdef CONFIG_MTK_CAM_PD2036F_EX
+/* PD2036F stock Image uses 47k NTC table with 16.9k pull-up to 1.8V. */
+#define BAT_NTC_10 0
+#define BAT_NTC_47 1
+#define RBAT_PULL_UP_R             16900
+#define RBAT_PULL_UP_VOLT          1800
+#else
 #define BAT_NTC_10 1
 #define BAT_NTC_47 0
 
@@ -439,6 +477,7 @@ int g_temperature[MAX_TABLE] = {
 #endif
 
 #define RBAT_PULL_UP_VOLT          2800
+#endif
 
 #define BIF_NTC_R 16000
 
