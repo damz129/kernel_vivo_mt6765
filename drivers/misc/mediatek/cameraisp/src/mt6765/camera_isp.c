@@ -11978,18 +11978,8 @@ enum CAM_FrameST Irq_CAM_FrameStatus(enum ISP_DEV_NODE_ENUM module,
 			if (fbc_ctrl1[dma_arry_map[i]].Raw != 0) {
 				product *=
 				    fbc_ctrl2[dma_arry_map[i]].Bits.FBC_CNT;
-				if (product == 0) {
-					unsigned int port = dma_arry_map[i];
-
-					pr_info_ratelimited("PD2036F FBC drop mod=%u port=%u queue=%u num=%u cnt=%u ctl1=%#x ctl2=%#x\n",
-						(unsigned int)module, port,
-						(unsigned int)bQueMode,
-						(unsigned int)fbc_ctrl1[port].Bits.FBC_NUM,
-						(unsigned int)fbc_ctrl2[port].Bits.FBC_CNT,
-						(unsigned int)fbc_ctrl1[port].Raw,
-						(unsigned int)fbc_ctrl2[port].Raw);
+				if (product == 0)
 					return CAM_FST_DROP_FRAME;
-				}
 			}
 
 		}
@@ -12002,18 +11992,8 @@ enum CAM_FrameST Irq_CAM_FrameStatus(enum ISP_DEV_NODE_ENUM module,
 				product *=
 				    (fbc_ctrl1[dma_arry_map[i]].Bits.FBC_NUM -
 				    fbc_ctrl2[dma_arry_map[i]].Bits.FBC_CNT);
-				if (product == 0) {
-					unsigned int port = dma_arry_map[i];
-
-					pr_info_ratelimited("PD2036F FBC drop mod=%u port=%u queue=%u num=%u cnt=%u ctl1=%#x ctl2=%#x\n",
-						(unsigned int)module, port,
-						(unsigned int)bQueMode,
-						(unsigned int)fbc_ctrl1[port].Bits.FBC_NUM,
-						(unsigned int)fbc_ctrl2[port].Bits.FBC_CNT,
-						(unsigned int)fbc_ctrl1[port].Raw,
-						(unsigned int)fbc_ctrl2[port].Raw);
+				if (product == 0)
 					return CAM_FST_DROP_FRAME;
-				}
 			}
 
 		}
@@ -14730,13 +14710,9 @@ LB_CAMA_SOF_IGNORE:
 	spin_unlock(&(IspInfo.SpinLockIrq[module]));
 	/*  */
 	if (IrqStatus & SOF_INT_ST) {
-		if ((ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100) !=
+		if (IS_ENABLED(CONFIG_MTK_CAM_PD2036F_EX) ||
+		    (ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100) ==
 			g_virtual_cq_cnt_a) {
-			IRQ_LOG_KEEPER(module, m_CurrentPPB, _LOG_INF,
-			"CAMA PHY cqcnt:%d != VIR cqcnt:%d\n",
-			(ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100),
-			g_virtual_cq_cnt_a);
-		} else {
 			IRQ_LOG_KEEPER(module, m_CurrentPPB, _LOG_INF,
 			"CAMA PHY cqcnt:%d VIR cqcnt:%d\n",
 			(ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100),
@@ -14744,6 +14720,11 @@ LB_CAMA_SOF_IGNORE:
 			wake_up_interruptible(&IspInfo.WaitQHeadCam
 			[ISP_GetWaitQCamIndex(module)]
 			[ISP_WAITQ_HEAD_IRQ_SOF]);
+		} else {
+			IRQ_LOG_KEEPER(module, m_CurrentPPB, _LOG_INF,
+			"CAMA PHY cqcnt:%d != VIR cqcnt:%d\n",
+			(ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100),
+			g_virtual_cq_cnt_a);
 		}
 	}
 	if (IrqStatus & SW_PASS1_DON_ST) {
@@ -15366,13 +15347,9 @@ LB_CAMB_SOF_IGNORE:
 	spin_unlock(&(IspInfo.SpinLockIrq[module]));
 	/*  */
 	if (IrqStatus & SOF_INT_ST) {
-		if ((ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100) !=
+		if (IS_ENABLED(CONFIG_MTK_CAM_PD2036F_EX) ||
+		    (ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100) ==
 			g_virtual_cq_cnt_b) {
-			IRQ_LOG_KEEPER(module, m_CurrentPPB, _LOG_INF,
-			"CAMB PHY cqcnt:%d != VIR cqcnt:%d\n",
-			(ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100),
-			g_virtual_cq_cnt_b);
-		} else {
 			IRQ_LOG_KEEPER(module, m_CurrentPPB, _LOG_INF,
 			"CAMB PHY cqcnt:%d VIR cqcnt:%d\n",
 			(ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100),
@@ -15380,6 +15357,11 @@ LB_CAMB_SOF_IGNORE:
 			wake_up_interruptible(&IspInfo.WaitQHeadCam
 			[ISP_GetWaitQCamIndex(module)]
 			[ISP_WAITQ_HEAD_IRQ_SOF]);
+		} else {
+			IRQ_LOG_KEEPER(module, m_CurrentPPB, _LOG_INF,
+			"CAMB PHY cqcnt:%d != VIR cqcnt:%d\n",
+			(ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100),
+			g_virtual_cq_cnt_b);
 		}
 	}
 	if (IrqStatus & SW_PASS1_DON_ST) {
