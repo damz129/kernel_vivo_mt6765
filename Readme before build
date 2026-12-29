@@ -2,7 +2,7 @@ Vivo Y20 2021 config
 Issue need to fix:
 1. Camera crash
 2. Battery report temp 11'C and capacity -1%
-3. Audio not working
+3. Sensor
 
 Working :
 1. Fingerprint sensor
@@ -14,10 +14,10 @@ Working :
 7. GPS
 8. Calling
 9. Microphone
+10. Audio
 
 Not checked yet :
 1. Headphone jack
 2. Mobile network
-3. All Sensor not list in working or issue
 
 Other vivo phone have mt6765 may need to dump config.gz, modify .config inside config.gz and use that for config .
