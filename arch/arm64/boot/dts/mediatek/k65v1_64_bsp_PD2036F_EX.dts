@@ -1111,5 +1111,6 @@
 };
 //#include "mediatek/cust_mt6765_camera.dtsi"
 /*#include "mediatek/cust_mt6765_touch_1080x1920.dtsi"*/
+#include "mediatek/bat_setting/pd2036f_mtk_battery_override.dtsi"
 #include "mediatek/vivo_tp_setting/mtk-vivo-tp-PD2036F_EX.dtsi"
 /*End of this file, DO NOT ADD ANYTHING HERE*/
