@@ -310,3 +310,20 @@ index 0217358..00edf6d 100644
  		printf("Unknown password type\n");
  		return false;
 
+--- a/gui/theme/common/languages/en.xml
++++ b/gui/theme/common/languages/en.xml
+@@ -754,10 +754,10 @@
+ 		<string name="flash_ab_both_slots">Flash to both slots</string>
+ 		<string name="ozip_decrypt_decryption">Starting Ozip Decryption...</string>
+ 		<string name="ozip_decrypt_finish">Ozip Decryption Finished!</string>
+-		<string name="fastboot_button">Fastboot</string>
++		<string name="fastboot_button">Fastbootd</string>
+ 		<string name="enable_adb">Enable ADB</string>
+-		<string name="enable_fastboot">Enable Fastboot</string>
+-		<string name="fastboot_console_msg">Entered Fastboot mode...</string>
++		<string name="enable_fastboot">Enable Fastbootd</string>
++		<string name="fastboot_console_msg">Entered Fastbootd mode...</string>
+ 		<string name="data_media_fbe_msg">TWRP will not recreate /data/media on an FBE device. Please reboot into your rom to create /data/media</string>
+ 		<!-- Android Rescue Party trigger -->
+ 		<string name="rescue_party0">Android Rescue Party trigger! Possible solutions? Either:</string>
+
