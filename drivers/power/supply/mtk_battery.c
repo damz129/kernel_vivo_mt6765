@@ -28,6 +28,9 @@
 #include <net/sock.h>		/* netlink */
 #include "mtk_battery.h"
 #include "mtk_battery_table.h"
+#ifdef CONFIG_MTK_CAM_PD2036F_EX
+#include "pd2036f_battery_override.h"
+#endif
 
 
 struct tag_bootmode {
@@ -1782,6 +1785,9 @@ void fg_custom_init_from_dts(struct platform_device *dev,
 		fg_custom_parse_table(gm, np, node_name,
 			fg_table_cust_data->fg_profile[i].fg_profile, column);
 	}
+#ifdef CONFIG_MTK_CAM_PD2036F_EX
+	pd2036f_apply_battery_override(gm);
+#endif
 		}
 
 #endif	/* end of CONFIG_OF */
